@@ -8,7 +8,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 
-// اپلیکیشن او یا اډمین پینل ته د معلوماتو ورکولو لاره
+// اپلیکیشن او اډمین پینل ته د معلوماتو ورکولو لاره
 app.get('/api/config', (req, res) => {
     fs.readFile(CONFIG_FILE, 'utf8', (err, data) => {
         if (err) {
