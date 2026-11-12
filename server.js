@@ -1,0 +1,45 @@
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const app = express();
+
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+const CONFIG_FILE = path.join(__dirname, 'config.json');
+
+// اپلیکیشن او یا اډمین پینل ته د معلوماتو ورکولو لاره
+app.get('/api/config', (req, res) => {
+    fs.readFile(CONFIG_FILE, 'utf8', (err, data) => {
+        if (err) {
+            return res.status(500).json({ error: 'Could not read config file' });
+        }
+        res.setHeader('Content-Type', 'application/json');
+        res.send(data);
+    });
+});
+
+// د معلوماتو د تازه کولو (Update / Save) لاره
+app.post('/api/update', (req, res) => {
+    const { bot_token, chat_id, urlweb, active } = req.body;
+    
+    fs.readFile(CONFIG_FILE, 'utf8', (err, data) => {
+        if (err) return res.status(500).json({ error: 'Error reading config' });
+        
+        let config = JSON.parse(data);
+        if (bot_token !== undefined) config.bot_token = bot_token;
+        if (chat_id !== undefined) config.chat_id = chat_id;
+        if (urlweb !== undefined) config.urlweb = urlweb;
+        if (active !== undefined) config.active = active;
+
+        fs.writeFile(CONFIG_FILE, JSON.stringify(config, null, 2), (err) => {
+            if (err) return res.status(500).json({ error: 'Error saving config' });
+            res.json({ success: true, message: 'Settings updated successfully!', config });
+        });
+    });
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+});
