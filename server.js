@@ -4,11 +4,18 @@ const path = require('path');
 const app = express();
 
 app.use(express.json());
+
+// دلته د پبلک فولډر پته په بشپړ مطلق (Absolute) شکل ورکوو ترڅو سرور یې پرانیستلای شي
 app.use(express.static(path.join(__dirname, 'public')));
 
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 
-// اپلیکیشن او اډمین پینل ته د معلوماتو ورکولو لاره
+// ۱. کله چې څوک د سرور اصلی لینک په براوزر کې پرانیزي، د index.html پاڼه ورته راوایه
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+// ۲. اپلیکیشن او اډمین پینل ته د معلوماتو ورکولو لاره
 app.get('/api/config', (req, res) => {
     fs.readFile(CONFIG_FILE, 'utf8', (err, data) => {
         if (err) {
@@ -19,7 +26,7 @@ app.get('/api/config', (req, res) => {
     });
 });
 
-// د معلوماتو د تازه کولو (Update / Save) لاره
+// ۳. د معلوماتو د تازه کولو (Update / Save) لاره
 app.post('/api/update', (req, res) => {
     const { bot_token, chat_id, urlweb, active } = req.body;
     
