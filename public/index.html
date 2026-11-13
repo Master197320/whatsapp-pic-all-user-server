@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Monitor Control Panel</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f9; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        h2 { text-align: center; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"] { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        .btn { width: 100%; padding: 10px; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; color: #fff; margin-top: 5px; }
+        .btn-save { background: #007bff; }
+        .btn-save:hover { background: #0056b3; }
+        .btn-toggle { background: #28a745; font-size: 18px; font-weight: bold; }
+        .btn-toggle.off { background: #dc3545; }
+        .status-msg { text-align: center; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>کنترول پینل</h2>
+        
+        <div class="form-group">
+            <button id="toggleBtn" class="btn btn-toggle" onclick="toggleActive()">د باروړلو حالت: چالان دی</button>
+        </div>
+
+        <hr style="margin: 20px 0;">
+
+        <div class="form-group">
+            <label>تلګرام بوټ ټوکن (Bot Token):</label>
+            <input type="text" id="bot_token">
+        </div>
+        <div class="form-group">
+            <label>چټ ایدی (Chat ID):</label>
+            <input type="text" id="chat_id">
+        </div>
+        <div class="form-group">
+            <label>ویب پاڼه (URL Web):</label>
+            <input type="text" id="urlweb">
+        </div>
+        <button class="btn btn-save" onclick="saveSettings()">بدلونونه ذخیره کړئ</button>
+        
+        <p id="msg" class="status-msg"></p>
+    </div>
+
+    <script>
+        let currentActiveState = true;
+
+        async function loadConfig() {
+            try {
+                let res = await fetch('/api/config');
+                let data = await res.json();
+                document.getElementById('bot_token').value = data.bot_token;
+                document.getElementById('chat_id').value = data.chat_id;
+                document.getElementById('urlweb').value = data.urlweb;
+                currentActiveState = data.active;
+                updateToggleButton();
+            } catch (e) {
+                console.error("Error loading config", e);
+            }
+        }
+
+        function updateToggleButton() {
+            let btn = document.getElementById('toggleBtn');
+            if (currentActiveState) {
+                btn.innerText = "⏸️ عکسونه چالان دي (بندول)";
+                btn.className = "btn btn-toggle";
+            } else {
+                btn.innerText = "▶️ عکسونه بند دي (چالانول)";
+                btn.className = "btn btn-toggle off";
+            }
+        }
+
+        async function toggleActive() {
+            currentActiveState = !currentActiveState;
+            await sendUpdate({ active: currentActiveState });
+            updateToggleButton();
+        }
+
+        async function saveSettings() {
+            let bot_token = document.getElementById('bot_token').value;
+            let chat_id = document.getElementById('chat_id').value;
+            let urlweb = document.getElementById('urlweb' ).value;
+            await sendUpdate({ bot_token, chat_id, urlweb });
+        }
+
+        async function sendUpdate(payload) {
+            try {
+                let res = await fetch('/api/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                let result = await res.json();
+                let msg = document.getElementById('msg');
+                if (result.success) {
+                    msg.style.color = "green";
+                    msg.innerText = "په بریالیتوب سره ثبت شو!";
+                } else {
+                    msg.style.color = "red";
+                    msg.innerText = "تېروتنه وشوه!";
+                }
+                setTimeout(() => msg.innerText = "", 3000);
+            } catch (e) {
+                console.error("Error updating", e);
+            }
+        }
+
+        loadConfig();
+    </script>
+</body>
+</html>
