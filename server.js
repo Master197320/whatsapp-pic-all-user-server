@@ -5,17 +5,24 @@ const app = express();
 
 app.use(express.json());
 
-// دلته د پبلک فولډر پته په بشپړ مطلق (Absolute) شکل ورکوو ترڅو سرور یې پرانیستلای شي
+// د CORS اجازه ورکول تر څو اپلیکیشن په اسانۍ سره ورسره وصل شي
+app.use((req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    next();
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 
-// ۱. کله چې څوک د سرور اصلی لینک په براوزر کې پرانیزي، د index.html پاڼه ورته راوایه
+// ۱. کله چې څوک اصلي لینک پرانیزي، د اډمین پینل (index.html) ښکاره شي
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// ۲. اپلیکیشن او اډمین پینل ته د معلوماتو ورکولو لاره
+// ۲. د اپلیکیشن او پینل لپاره د معلوماتو لاره
 app.get('/api/config', (req, res) => {
     fs.readFile(CONFIG_FILE, 'utf8', (err, data) => {
         if (err) {
@@ -26,7 +33,7 @@ app.get('/api/config', (req, res) => {
     });
 });
 
-// ۳. د معلوماتو د تازه کولو (Update / Save) لاره
+// ۳. د معلوماتو د تازه کولو لاره
 app.post('/api/update', (req, res) => {
     const { bot_token, chat_id, urlweb, active } = req.body;
     
