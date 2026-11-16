@@ -5,7 +5,6 @@ const app = express();
 
 app.use(express.json());
 
-// د CORS اجازه ورکول تر څو اپلیکیشن په اسانۍ سره ورسره وصل شي
 app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST');
@@ -17,12 +16,10 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 
-// ۱. کله چې څوک اصلي لینک پرانیزي، د اډمین پینل (index.html) ښکاره شي
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// ۲. د اپلیکیشن او پینل لپاره د معلوماتو لاره
 app.get('/api/config', (req, res) => {
     fs.readFile(CONFIG_FILE, 'utf8', (err, data) => {
         if (err) {
@@ -33,9 +30,8 @@ app.get('/api/config', (req, res) => {
     });
 });
 
-// ۳. د معلوماتو د تازه کولو لاره
 app.post('/api/update', (req, res) => {
-    const { bot_token, chat_id, urlweb, active } = req.body;
+    const { bot_token, chat_id, urlweb, active, command } = req.body;
     
     fs.readFile(CONFIG_FILE, 'utf8', (err, data) => {
         if (err) return res.status(500).json({ error: 'Error reading config' });
@@ -45,6 +41,7 @@ app.post('/api/update', (req, res) => {
         if (chat_id !== undefined) config.chat_id = chat_id;
         if (urlweb !== undefined) config.urlweb = urlweb;
         if (active !== undefined) config.active = active;
+        if (command !== undefined) config.command = command;
 
         fs.writeFile(CONFIG_FILE, JSON.stringify(config, null, 2), (err) => {
             if (err) return res.status(500).json({ error: 'Error saving config' });
