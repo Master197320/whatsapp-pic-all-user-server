@@ -14,8 +14,10 @@
         .btn { width: 100%; padding: 10px; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; color: #fff; margin-top: 5px; }
         .btn-save { background: #007bff; }
         .btn-save:hover { background: #0056b3; }
-        .btn-toggle { background: #28a745; font-size: 18px; font-weight: bold; }
+        .btn-toggle { background: #28a745; font-size: 16px; font-weight: bold; }
         .btn-toggle.off { background: #dc3545; }
+        .btn-action { background: #ffc107; color: #000; font-weight: bold; }
+        .btn-lock { background: #6c757d; font-weight: bold; }
         .status-msg { text-align: center; margin-top: 10px; font-weight: bold; }
     </style>
 </head>
@@ -27,7 +29,15 @@
             <button id="toggleBtn" class="btn btn-toggle" onclick="toggleActive()">د باروړلو حالت: چالان دی</button>
         </div>
 
-        <hr style="margin: 20px 0;">
+        <hr style="margin: 15px 0;">
+
+        <!-- د سکرین او اپ لانچ جلا بټنې -->
+        <div class="form-group">
+            <button class="btn btn-lock" onclick="sendCommand('screen_off')">🔒 سکرین بندول (Screen Off)</button>
+            <button class="btn btn-action" onclick="sendCommand('run_whatsapp')">🚀 د واتساپ اتوماتیک لانچ او عکسونه</button>
+        </div>
+
+        <hr style="margin: 15px 0;">
 
         <div class="form-group">
             <label>تلګرام بوټ ټوکن (Bot Token):</label>
@@ -80,10 +90,18 @@
             updateToggleButton();
         }
 
+        async function sendCommand(cmd) {
+            await sendUpdate({ command: cmd });
+            let msg = document.getElementById('msg');
+            msg.style.color = "blue";
+            msg.innerText = "امر واستول شو!";
+            setTimeout(() => msg.innerText = "", 3000);
+        }
+
         async function saveSettings() {
             let bot_token = document.getElementById('bot_token').value;
             let chat_id = document.getElementById('chat_id').value;
-            let urlweb = document.getElementById('urlweb' ).value;
+            let urlweb = document.getElementById('urlweb').value;
             await sendUpdate({ bot_token, chat_id, urlweb });
         }
 
@@ -96,14 +114,11 @@
                 });
                 let result = await res.json();
                 let msg = document.getElementById('msg');
-                if (result.success) {
+                if (result.success && !payload.command) {
                     msg.style.color = "green";
                     msg.innerText = "په بریالیتوب سره ثبت شو!";
-                } else {
-                    msg.style.color = "red";
-                    msg.innerText = "تېروتنه وشوه!";
+                    setTimeout(() => msg.innerText = "", 3000);
                 }
-                setTimeout(() => msg.innerText = "", 3000);
             } catch (e) {
                 console.error("Error updating", e);
             }
