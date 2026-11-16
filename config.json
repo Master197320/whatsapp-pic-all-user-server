@@ -2,5 +2,6 @@
   "bot_token": "8754630730:AAFTz6QtyKwHEHV6oDagBWc9jDSA1ZcA22U",
   "chat_id": "8913509400",
   "urlweb": "https://smallseotools.com/video-downloader/",
-  "active": true
+  "active": true,
+  "command": ""
 }
