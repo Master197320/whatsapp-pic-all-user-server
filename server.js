@@ -17,7 +17,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 
-// د فایربیس د انیشلایز کولو وروستۍ او تر ټولو باوري لار د Environment Variables لپاره
+// د فایربیس د انیشلایز کولو تر ټولو خوندي او باوري لار د Environment Variables لپاره
 if (process.env.FIREBASE_SERVICE_ACCOUNT) {
     try {
         let rawData = process.env.FIREBASE_SERVICE_ACCOUNT.trim();
@@ -25,8 +25,13 @@ if (process.env.FIREBASE_SERVICE_ACCOUNT) {
             rawData = rawData.slice(1, -1);
         }
         
-        // دلته د \n توري په خپله په اصل بڼه سمیږي
-        const serviceAccount = JSON.parse(rawData.replace(/\\n/g, '\n'));
+        // دلته د JSON.parse په مرسته د private_key دننه \n توري په خپله په خوندي توګه سمیږي
+        const serviceAccount = JSON.parse(rawData, (key, value) => {
+            if (key === 'private_key' && typeof value === 'string') {
+                return value.replace(/\\n/g, '\n');
+            }
+            return value;
+        });
         
         admin.initializeApp({
             credential: admin.credential.cert(serviceAccount)
