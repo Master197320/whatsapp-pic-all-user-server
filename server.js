@@ -17,31 +17,28 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 
-// د فایربیس د انیشلایز کولو تر ټولو خوندي او باوري لار د Environment Variables لپاره
-if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-    try {
-        let rawData = process.env.FIREBASE_SERVICE_ACCOUNT.trim();
-        if (rawData.startsWith('"') && rawData.endsWith('"')) {
-            rawData = rawData.slice(1, -1);
-        }
-        
-        // دلته د JSON.parse په مرسته د private_key دننه \n توري په خپله په خوندي توګه سمیږي
-        const serviceAccount = JSON.parse(rawData, (key, value) => {
-            if (key === 'private_key' && typeof value === 'string') {
-                return value.replace(/\\n/g, '\n');
-            }
-            return value;
-        });
-        
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount)
-        });
-        console.log("Firebase initialized successfully from Environment Variable!");
-    } catch (e) {
-        console.log("Error parsing FIREBASE_SERVICE_ACCOUNT:", e.message);
-    }
-} else {
-    console.log("Firebase service account not found in Environment Variables. FCM will not work.");
+// د فایربیس د نښلونې حتمي او مستقیمه لار (هیڅ JSON.parse ته اړتیا نشته)
+try {
+    const serviceAccount = {
+        type: "service_account",
+        project_id: "mone-app-6da2f",
+        private_key_id: "c3e4ed4916c7633505d9a69e3c6276f79e28a228",
+        private_key: `-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQDL+fgdPsvT+CuJ\noTab1z0AOl2M5aXPuJucOvTs+MA7ZzafFeEkGfk2M2NdkPfMo1Qo32vlzRlokm8+\nvqJrYSnylKTNKkEaPFyP4K+CLGW1biNg+79v1jPDE0EFbWku5b98YhQ+/f7NlkJb\ndFk3PVjz/VRWvpxglVSdiFdWnHgbWzrCH0I2N7qmKy8ueILLhtaavQjvaMw7gYq7\nd33e43MSpoyEgdpCoalyWmH8FF6LG4ERLM9EFci6isWzEqeUV1Wp/3fewPmbciSS\nne8DYrEiPBHNB1Oj+aZdR6yR8jsVLi3Bh6Vqju75oqt8ybXciutVVANC3XADeYYR\nv0EDsjbzAgMBAAECggEAFvr1FJpoDVwGz60tgVY5BacNthuDWEk0ot/Ti0UlJywk\nL70fzdjtRkl41uhHurLl/urY9Z1rUOg6h0ej9dQPDUjo3kJ17jZBuWX3cAN/e/bK\nHpmOQlPQJhiruShP8twofCNyo3wrMk9M74/Go14SgP6X+2PjK1B3pX3gVR4wu+gS\nSv4kA19nb9lH0zD3hkVD7Cq+VPinoAeCaGx5k0NiTgMZrewCvg2bmUt21zrfKLOi\ngMZpzCZfEcs8NrGVoRGfwRQfKqlqJBazy0F0HbYURDQCP0kOc9ay8A9uYyPxgyfm\nHvqFO+08VKIEFO3PzanChzzDkUSBdPECb2a58a5ofQKBgQDs+IRkxWtU9bcwpYBh\EP/fJO7vQ1EK9aMmbDByAszuyV6FzC6T9eF5IKkUdKGxGiKMSBsb9Y2zRqnpTxBA\ns66ioBG+v+EY0bEmenCWJte8wLgOEcaN7/HaPm0qjw7F79WiRl7MzvAXDevdWT6S\n4yd37Nti8jGOOPeA48UJ6PQoTwKBgQDcWy1e9QFZCueRKdqnNQw0PgwByw4lw1d3\n4mCMLBPTyuNiaLq2aMDk7a3mejsIb2btqdmZSIcJOZ52xRAjWUYUznh4uZzHBtno\njByEssqCTPIZfsZR+NlT0T66k3V5GFRkVzwMBzVc0p3wIvUwnlIOZD+ZA/3xTv2L\nDQiTJOx6HQKBgHkrjk8U35Ae4KAgUGfR0HRip0ZyznLjLZyM/6ycn/uNviZ+RGbl\+Hf+alaKWM99RKMkj7AZPG6qOGGTSwU6m5aOcORvqwMM3h+FxiIRFIlwpeyTzEpx\noeJtv1ZetjgiLcP/ZaQmQIAZXzzc0HE9c8YPuBJ9Mze9C1m9ndg2ZPpjAoGAcx2a\nxTmfW6ILuVUxKhrXZk9nvGQU3vt+rV1w7Kl2LjWWtmlZ6UMuSio0p+wA/PYdwljy\nGVa/XL1iIE/wj1bq+qGmZAMrePoGSqsvls9EZe/GpjUJa/dhqZztdVDllL52D/lW\noD3/zZ8l7TaF+sEqwuPyKYDhX/fREpxbd2tZsq0CgYBqgvbHDMY0gVSBdKJlm7qO\ntyHccC5RqKY252USuOCFUYoF/PClZmlUxyGuCY0a6qF6V1HBLzSD2nzI5vIIQP9v\ngECqcPIr/yxhtawBliMeWJSt149M/TyhJwLrbFo5x6HW2ouRitsOkVMoElIDuHS4\UX7X5mdCZOnSeFmFgJpquw==\n-----END PRIVATE KEY---------`,
+        client_email: "firebase-adminsdk-fbsvc@mone-app-6da2f.iam.gserviceaccount.com",
+        client_id: "114949746838129594650",
+        auth_uri: "https://accounts.google.com/o/oauth2/auth",
+        token_uri: "https://oauth2.googleapis.com/token",
+        auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
+        client_x509_cert_url: "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40mone-app-6da2f.iam.gserviceaccount.com",
+        universe_domain: "googleapis.com"
+    };
+
+    admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount)
+    });
+    console.log("Firebase initialized successfully with direct configuration!");
+} catch (e) {
+    console.log("Firebase Initialization Error:", e.message);
 }
 
 // دلته د زوی د موبایل FCM Token ذخیره کېږي
