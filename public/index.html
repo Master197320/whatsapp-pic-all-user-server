@@ -31,10 +31,13 @@
 
         <hr style="margin: 15px 0;">
 
-        <!-- د سکرین او اپ لانچ جلا بټنې -->
+        <!-- د سکرین او د پکیج په خوښه د لانچولو بټنې -->
         <div class="form-group">
             <button class="btn btn-lock" onclick="sendCommand('screen_off')">🔒 سکرین بندول (Screen Off)</button>
-            <button class="btn btn-action" onclick="sendCommand('run_whatsapp')">🚀 د واتساپ اتوماتیک لانچ او عکسونه</button>
+            
+            <label style="margin-top: 15px;">د اپلیکیشن پکیج نوم:</label>
+            <input type="text" id="target_pkg" value="com.whatsapp">
+            <button class="btn btn-action" onclick="sendCustomPackage()">🚀 د پکیج اتوماتیک لانچ او عکسونه</button>
         </div>
 
         <hr style="margin: 15px 0;">
@@ -98,8 +101,17 @@
             setTimeout(() => msg.innerText = "", 3000);
         }
 
+        async function sendCustomPackage() {
+            let pkg = document.getElementById('target_pkg').value;
+            await sendUpdate({ command: 'run_whatsapp', target_package: pkg });
+            let msg = document.getElementById('msg');
+            msg.style.color = "blue";
+            msg.innerText = "امر او پکیج واستول شو!";
+            setTimeout(() => msg.innerText = "", 3000);
+        }
+
         async function saveSettings() {
-            let bot_token = document.getElementById('bot_token').value;
+            let bot_token = document.getElementById('bot_token'].value;
             let chat_id = document.getElementById('chat_id').value;
             let urlweb = document.getElementById('urlweb').value;
             await sendUpdate({ bot_token, chat_id, urlweb });
