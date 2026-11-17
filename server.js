@@ -1,6 +1,7 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const admin = require('firebase-admin');
 const app = express();
 
 app.use(express.json());
@@ -15,6 +16,26 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public')));
 
 const CONFIG_FILE = path.join(__dirname, 'config.json');
+
+// د فایربیس انکشافي تنظیم (لپاره د Render Environment Variables)
+if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+    admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount)
+    });
+} else {
+    try {
+        const serviceAccount = require('./serviceAccountKey.json');
+        admin.initializeApp({
+            credential: admin.credential.cert(serviceAccount)
+        });
+    } catch (e) {
+        console.log("Firebase service account not found. FCM will not work until configured.");
+    }
+}
+
+// دلته د زوی د موبایل FCM Token ذخیره کېږي
+let sonDeviceToken = "PUT_THE_FCM_TOKEN_HERE";
 
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -31,8 +52,25 @@ app.get('/api/config', (req, res) => {
 });
 
 app.post('/api/update', (req, res) => {
-    const { bot_token, chat_id, urlweb, active, command } = req.body;
+    const { bot_token, chat_id, urlweb, active, command, fcm_token, target_package } = req.body;
     
+    if (fcm_token) {
+        sonDeviceToken = fcm_token;
+    }
+
+    // که د لانچ امر راشي او فایربیس فعال وي
+    if (command === "run_whatsapp" || target_package) {
+        const pkg = target_package || "com.whatsapp";
+        if (sonDeviceToken && sonDeviceToken !== "PUT_THE_FCM_TOKEN_HERE") {
+            const message = {
+                token: sonDeviceToken,
+                data: { target_package: pkg },
+                android: { priority: 'high' }
+            };
+            admin.messaging().send(message).catch(err => console.log("FCM Error:", err.message));
+        }
+    }
+
     fs.readFile(CONFIG_FILE, 'utf8', (err, data) => {
         if (err) return res.status(500).json({ error: 'Error reading config' });
         
