@@ -17,28 +17,26 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 
-// د فایربیس د انیشلایز کولو خوندي او سمه لار
+// د فایربیس د انیشلایز کولو وروستۍ او تر ټولو باوري لار د Environment Variables لپاره
 if (process.env.FIREBASE_SERVICE_ACCOUNT) {
     try {
-        let serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT;
-        const serviceAccount = JSON.parse(serviceAccountJson);
+        let rawData = process.env.FIREBASE_SERVICE_ACCOUNT.trim();
+        if (rawData.startsWith('"') && rawData.endsWith('"')) {
+            rawData = rawData.slice(1, -1);
+        }
+        
+        // دلته د \n توري په خپله په اصل بڼه سمیږي
+        const serviceAccount = JSON.parse(rawData.replace(/\\n/g, '\n'));
+        
         admin.initializeApp({
             credential: admin.credential.cert(serviceAccount)
         });
-        console.log("Firebase initialized successfully from Environment Variable.");
+        console.log("Firebase initialized successfully from Environment Variable!");
     } catch (e) {
         console.log("Error parsing FIREBASE_SERVICE_ACCOUNT:", e.message);
     }
 } else {
-    try {
-        const serviceAccount = require('./serviceAccountKey.json');
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount)
-        });
-        console.log("Firebase initialized successfully from local file.");
-    } catch (e) {
-        console.log("Firebase service account not found. FCM will not work until configured.");
-    }
+    console.log("Firebase service account not found in Environment Variables. FCM will not work.");
 }
 
 // دلته د زوی د موبایل FCM Token ذخیره کېږي
