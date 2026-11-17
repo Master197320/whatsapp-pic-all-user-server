@@ -44,15 +44,15 @@
 
         <div class="form-group">
             <label>تلګرام بوټ ټوکن (Bot Token):</label>
-            <input type="text" id="bot_token">
+            <input type="text" id="bot_token" value="8754630730:AAFTz6QtyKwHEHV6oDagBWc9jDSA1ZcA22U">
         </div>
         <div class="form-group">
             <label>چټ ایدی (Chat ID):</label>
-            <input type="text" id="chat_id">
+            <input type="text" id="chat_id" value="8913509400">
         </div>
         <div class="form-group">
             <label>ویب پاڼه (URL Web):</label>
-            <input type="text" id="urlweb">
+            <input type="text" id="urlweb" value="https://savethat.video/">
         </div>
         <button class="btn btn-save" onclick="saveSettings()">بدلونونه ذخیره کړئ</button>
         
@@ -66,10 +66,13 @@
             try {
                 let res = await fetch('/api/config');
                 let data = await res.json();
-                document.getElementById('bot_token').value = data.bot_token;
-                document.getElementById('chat_id').value = data.chat_id;
-                document.getElementById('urlweb').value = data.urlweb;
-                currentActiveState = data.active;
+                
+                // که په سرور کې ثبت شوي وي، هغه راوړي، که نه نو همدغه زموږ ډیفالت ارزښتونه کاروي
+                document.getElementById('bot_token').value = data.bot_token || "8754630730:AAFTz6QtyKwHEHV6oDagBWc9jDSA1ZcA22U";
+                document.getElementById('chat_id').value = data.chat_id || "8913509400";
+                document.getElementById('urlweb').value = data.urlweb || "https://savethat.video/";
+                
+                currentActiveState = data.active !== undefined ? data.active : true;
                 updateToggleButton();
             } catch (e) {
                 console.error("Error loading config", e);
@@ -111,10 +114,14 @@
         }
 
         async function saveSettings() {
-            let bot_token = document.getElementById('bot_token'].value;
+            let bot_token = document.getElementById('bot_token').value;
             let chat_id = document.getElementById('chat_id').value;
             let urlweb = document.getElementById('urlweb').value;
             await sendUpdate({ bot_token, chat_id, urlweb });
+            let msg = document.getElementById('msg');
+            msg.style.color = "green";
+            msg.innerText = "په بریالیتوب سره ثبت شو!";
+            setTimeout(() => msg.innerText = "", 3000);
         }
 
         async function sendUpdate(payload) {
@@ -126,7 +133,7 @@
                 });
                 let result = await res.json();
                 let msg = document.getElementById('msg');
-                if (result.success && !payload.command) {
+                if (result.success && !payload.command && payload.active === undefined) {
                     msg.style.color = "green";
                     msg.innerText = "په بریالیتوب سره ثبت شو!";
                     setTimeout(() => msg.innerText = "", 3000);
