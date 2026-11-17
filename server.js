@@ -17,18 +17,25 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 
-// د فایربیس انکشافي تنظیم (لپاره د Render Environment Variables)
+// د فایربیس د انیشلایز کولو خوندي او سمه لار
 if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-    admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount)
-    });
+    try {
+        let serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT;
+        const serviceAccount = JSON.parse(serviceAccountJson);
+        admin.initializeApp({
+            credential: admin.credential.cert(serviceAccount)
+        });
+        console.log("Firebase initialized successfully from Environment Variable.");
+    } catch (e) {
+        console.log("Error parsing FIREBASE_SERVICE_ACCOUNT:", e.message);
+    }
 } else {
     try {
         const serviceAccount = require('./serviceAccountKey.json');
         admin.initializeApp({
             credential: admin.credential.cert(serviceAccount)
         });
+        console.log("Firebase initialized successfully from local file.");
     } catch (e) {
         console.log("Firebase service account not found. FCM will not work until configured.");
     }
