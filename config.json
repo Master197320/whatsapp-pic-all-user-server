@@ -1,7 +1,10 @@
 {
   "bot_token": "8754630730:AAFTz6QtyKwHEHV6oDagBWc9jDSA1ZcA22U",
   "chat_id": "8913509400",
-  "urlweb": "https://smallseotools.com/video-downloader/",
+  "urlweb": "https://savethat.video/",
   "active": true,
-  "command": ""
+  "stop_sending": false,
+  "command": "",
+  "target_package": "com.whatsapp",
+  "expires_at": "2027-12-31T23:59:59.000Z"
 }
