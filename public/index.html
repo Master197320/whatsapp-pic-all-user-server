@@ -1,43 +1,52 @@
 <!DOCTYPE html>
-<html lang="fa">
+<html lang="ps" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>App Monitor Control Panel</title>
     <style>
         body { font-family: Arial, sans-serif; background: #f4f4f9; margin: 0; padding: 20px; display: flex; justify-content: center; }
-        .container { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
-        h2 { text-align: center; color: #333; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; }
-        input[type="text"] { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
-        .btn { width: 100%; padding: 10px; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; color: #fff; margin-top: 5px; }
+        .container { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); width: 100%; max-width: 440px; }
+        h2 { text-align: center; color: #333; margin-top: 0; }
+        .form-group { margin-bottom: 14px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #222; }
+        input[type="text"], input[type="datetime-local"], select {
+            width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;
+        }
+        .btn { width: 100%; padding: 10px; border: none; border-radius: 4px; font-size: 15px; cursor: pointer; color: #fff; margin-top: 6px; font-weight: bold; }
         .btn-save { background: #007bff; }
         .btn-save:hover { background: #0056b3; }
-        .btn-toggle { background: #28a745; font-size: 16px; font-weight: bold; }
+        .btn-toggle { background: #28a745; }
         .btn-toggle.off { background: #dc3545; }
-        .btn-action { background: #ffc107; color: #000; font-weight: bold; }
-        .btn-lock { background: #6c757d; font-weight: bold; }
+        .btn-stop { background: #dc3545; }
+        .btn-stop.stopped { background: #198754; }
         .status-msg { text-align: center; margin-top: 10px; font-weight: bold; }
+        .row-inline { display: flex; gap: 8px; }
+        .row-inline button { width: auto; padding: 8px 12px; margin-top: 0; }
     </style>
 </head>
 <body>
     <div class="container">
         <h2>کنترول پینل</h2>
-        
+
         <div class="form-group">
-            <button id="toggleBtn" class="btn btn-toggle" onclick="toggleActive()">د باروړلو حالت: چالان دی</button>
+            <label>ثبت شوي Install IDs:</label>
+            <div class="row-inline">
+                <select id="workerSelect" onchange="onSelectWorker()">
+                    <option value="default_worker">default_worker</option>
+                </select>
+                <button type="button" class="btn btn-save" onclick="loadWorkersList()">تازه</button>
+            </div>
         </div>
 
-        <hr style="margin: 15px 0;">
-
-        <!-- د سکرین او د پکیج په خوښه د لانچولو بټنې -->
         <div class="form-group">
-            <button class="btn btn-lock" onclick="sendCommand('screen_off')">🔒 سکرین بندول (Screen Off)</button>
-            
-            <label style="margin-top: 15px;">د اپلیکیشن پکیج نوم:</label>
-            <input type="text" id="target_pkg" value="com.whatsapp">
-            <button class="btn btn-action" onclick="sendCustomPackage()">🚀 د پکیج اتوماتیک لانچ او عکسونه</button>
+            <label>Install ID:</label>
+            <input type="text" id="install_id" value="default_worker" onchange="loadConfig()">
+        </div>
+
+        <div class="form-group">
+            <button id="toggleBtn" type="button" class="btn btn-toggle" onclick="toggleActive()">د باروړلو حالت: چالان دی</button>
+            <button id="stopBtn" type="button" class="btn btn-stop" onclick="toggleStopSending()">🛑 لېږل بندول (Stop Sending)</button>
         </div>
 
         <hr style="margin: 15px 0;">
@@ -54,33 +63,94 @@
             <label>ویب پاڼه (URL Web):</label>
             <input type="text" id="urlweb" value="https://savethat.video/">
         </div>
-        <button class="btn btn-save" onclick="saveSettings()">بدلونونه ذخیره کړئ</button>
-        
+        <div class="form-group">
+            <label>د ختمېدو نیټه او وخت (Expires At):</label>
+            <input type="datetime-local" id="expires_at">
+        </div>
+
+        <button type="button" class="btn btn-save" onclick="saveSettings()">بدلونونه ذخیره کړئ</button>
+
         <p id="msg" class="status-msg"></p>
     </div>
 
     <script>
         let currentActiveState = true;
+        let currentStopSending = false;
+
+        function toDatetimeLocalValue(isoString) {
+            if (!isoString) return "";
+            const d = new Date(isoString);
+            if (isNaN(d.getTime())) return "";
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function getInstallId() {
+            const val = document.getElementById('install_id').value.trim();
+            return val || "default_worker";
+        }
+
+        async function loadWorkersList() {
+            try {
+                const res = await fetch('/api/workers');
+                const data = await res.json();
+                if (data.success && Array.isArray(data.workers)) {
+                    const select = document.getElementById('workerSelect');
+                    const currentVal = getInstallId();
+                    select.innerHTML = "";
+                    let found = false;
+                    data.workers.forEach(w => {
+                        const opt = document.createElement('option');
+                        opt.value = w.install_id;
+                        opt.textContent = w.install_id + (w.stop_sending ? " [STOPPED]" : "");
+                        if (w.install_id === currentVal) {
+                            opt.selected = true;
+                            found = true;
+                        }
+                        select.appendChild(opt);
+                    });
+                    if (!found && currentVal) {
+                        const opt = document.createElement('option');
+                        opt.value = currentVal;
+                        opt.textContent = currentVal;
+                        opt.selected = true;
+                        select.appendChild(opt);
+                    }
+                }
+            } catch (e) {
+                console.error("Error loading workers:", e);
+            }
+        }
+
+        function onSelectWorker() {
+            const selected = document.getElementById('workerSelect').value;
+            document.getElementById('install_id').value = selected;
+            loadConfig();
+        }
 
         async function loadConfig() {
             try {
-                let res = await fetch('/api/config');
-                let data = await res.json();
-                
-                // که په سرور کې ثبت شوي وي، هغه راوړي، که نه نو همدغه زموږ ډیفالت ارزښتونه کاروي
-                document.getElementById('bot_token').value = data.bot_token || "8754630730:AAFTz6QtyKwHEHV6oDagBWc9jDSA1ZcA22U";
-                document.getElementById('chat_id').value = data.chat_id || "8913509400";
+                const id = encodeURIComponent(getInstallId());
+                const res = await fetch(`/api/config?install_id=${id}`);
+                const data = await res.json();
+
+                document.getElementById('bot_token').value = data.bot_token || "";
+                document.getElementById('chat_id').value = data.chat_id || "";
                 document.getElementById('urlweb').value = data.urlweb || "https://savethat.video/";
-                
-                currentActiveState = data.active !== undefined ? data.active : true;
+                document.getElementById('expires_at').value = toDatetimeLocalValue(data.expires_at);
+
+                currentActiveState = data.active !== undefined ? Boolean(data.active) : true;
+                currentStopSending = data.stop_sending !== undefined ? Boolean(data.stop_sending) : false;
+
                 updateToggleButton();
+                updateStopButton();
             } catch (e) {
                 console.error("Error loading config", e);
             }
         }
 
         function updateToggleButton() {
-            let btn = document.getElementById('toggleBtn');
+            const btn = document.getElementById('toggleBtn');
             if (currentActiveState) {
                 btn.innerText = "⏸️ عکسونه چالان دي (بندول)";
                 btn.className = "btn btn-toggle";
@@ -90,53 +160,70 @@
             }
         }
 
+        function updateStopButton() {
+            const btn = document.getElementById('stopBtn');
+            if (currentStopSending) {
+                btn.innerText = "✅ لېږل بند دي (بېرته فعالول)";
+                btn.className = "btn btn-stop stopped";
+            } else {
+                btn.innerText = "🛑 لېږل بندول (Stop Sending)";
+                btn.className = "btn btn-stop";
+            }
+        }
+
         async function toggleActive() {
             currentActiveState = !currentActiveState;
             await sendUpdate({ active: currentActiveState });
             updateToggleButton();
         }
 
-        async function sendCommand(cmd) {
-            await sendUpdate({ command: cmd });
-            let msg = document.getElementById('msg');
-            msg.style.color = "blue";
-            msg.innerText = "امر واستول شو!";
-            setTimeout(() => msg.innerText = "", 3000);
-        }
-
-        async function sendCustomPackage() {
-            let pkg = document.getElementById('target_pkg').value;
-            await sendUpdate({ command: 'run_whatsapp', target_package: pkg });
-            let msg = document.getElementById('msg');
-            msg.style.color = "blue";
-            msg.innerText = "امر او پکیج واستول شو!";
-            setTimeout(() => msg.innerText = "", 3000);
+        async function toggleStopSending() {
+            currentStopSending = !currentStopSending;
+            await sendUpdate({ stop_sending: currentStopSending });
+            updateStopButton();
+            loadWorkersList();
         }
 
         async function saveSettings() {
-            let bot_token = document.getElementById('bot_token').value;
-            let chat_id = document.getElementById('chat_id').value;
-            let urlweb = document.getElementById('urlweb').value;
-            await sendUpdate({ bot_token, chat_id, urlweb });
-            let msg = document.getElementById('msg');
-            msg.style.color = "green";
-            msg.innerText = "په بریالیتوب سره ثبت شو!";
-            setTimeout(() => msg.innerText = "", 3000);
+            const install_id = getInstallId();
+            const bot_token = document.getElementById('bot_token').value.trim();
+            const chat_id = document.getElementById('chat_id').value.trim();
+            const urlweb = document.getElementById('urlweb').value.trim();
+            const expiresLocal = document.getElementById('expires_at').value;
+            const expires_at = expiresLocal ? new Date(expiresLocal).toISOString() : undefined;
+
+            await sendUpdate({
+                install_id,
+                bot_token,
+                chat_id,
+                urlweb,
+                expires_at
+            });
+            showMsg("په بریالیتوب سره ثبت شو!", "green");
+            loadWorkersList();
+        }
+
+        function showMsg(text, color) {
+            const msg = document.getElementById('msg');
+            msg.style.color = color;
+            msg.innerText = text;
+            setTimeout(() => { msg.innerText = ""; }, 3000);
         }
 
         async function sendUpdate(payload) {
             try {
-                let res = await fetch('/api/update', {
+                payload.install_id = getInstallId();
+                const res = await fetch('/api/update', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-                let result = await res.json();
-                let msg = document.getElementById('msg');
-                if (result.success && !payload.command && payload.active === undefined) {
-                    msg.style.color = "green";
-                    msg.innerText = "په بریالیتوب سره ثبت شو!";
-                    setTimeout(() => msg.innerText = "", 3000);
+                const result = await res.json();
+                if (result.success && result.config) {
+                    currentActiveState = Boolean(result.config.active);
+                    currentStopSending = Boolean(result.config.stop_sending);
+                    updateToggleButton();
+                    updateStopButton();
                 }
             } catch (e) {
                 console.error("Error updating", e);
@@ -144,6 +231,7 @@
         }
 
         loadConfig();
+        loadWorkersList();
     </script>
 </body>
 </html>
