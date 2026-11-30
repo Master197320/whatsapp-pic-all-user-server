@@ -31,8 +31,6 @@ const workerConfigSchema = new mongoose.Schema({
     urlweb: { type: String, default: "https://savethat.video/" },
     active: { type: Boolean, default: true },
     stop_sending: { type: Boolean, default: false },
-    command: { type: String, default: "" },
-    target_package: { type: String, default: "com.whatsapp" },
     expires_at: { type: Date, default: () => new Date(Date.now() + 365 * 24 * 60 * 60 * 1000) }
 }, {
     collection: 'worker_configs',
@@ -55,8 +53,6 @@ function getDefaultFileConfig() {
         urlweb: "https://savethat.video/",
         active: true,
         stop_sending: false,
-        command: "",
-        target_package: "com.whatsapp",
         expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
     };
 }
@@ -87,9 +83,7 @@ function buildClientResponse(doc) {
         stop_sending: isStopped,
         expired: expired,
         expiry_message: expiryMessage,
-        expires_at: doc.expires_at,
-        command: doc.command || "",
-        target_package: doc.target_package || "com.whatsapp"
+        expires_at: doc.expires_at
     };
 }
 
@@ -106,8 +100,6 @@ async function getOrCreateWorkerDoc(installId) {
             urlweb: defaults.urlweb,
             active: defaults.active !== undefined ? defaults.active : true,
             stop_sending: defaults.stop_sending !== undefined ? defaults.stop_sending : false,
-            command: defaults.command || "",
-            target_package: defaults.target_package || "com.whatsapp",
             expires_at: defaults.expires_at ? new Date(defaults.expires_at) : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
         });
     }
@@ -118,7 +110,6 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// د ټولو ثبت شویو install_id ریکارډونو لیست (د ډشبورډ لپاره)
 app.get('/api/workers', async (req, res) => {
     try {
         const docs = await WorkerConfig.find({}).sort({ updatedAt: -1 });
@@ -131,9 +122,7 @@ app.get('/api/workers', async (req, res) => {
                 urlweb: d.urlweb,
                 active: d.active,
                 stop_sending: d.stop_sending,
-                expires_at: d.expires_at,
-                command: d.command,
-                target_package: d.target_package
+                expires_at: d.expires_at
             }))
         });
     } catch (err) {
@@ -141,7 +130,6 @@ app.get('/api/workers', async (req, res) => {
     }
 });
 
-// د اپ او ډشبورډ لپاره د تنظیماتو ترلاسه کول
 app.get('/api/config', async (req, res) => {
     try {
         const installId = req.query.install_id || "default_worker";
@@ -153,7 +141,6 @@ app.get('/api/config', async (req, res) => {
     }
 });
 
-// د تنظیماتو، نیټې، stop_sending، او کمانډونو تازه کول
 app.post('/api/update', async (req, res) => {
     try {
         const {
@@ -163,8 +150,6 @@ app.post('/api/update', async (req, res) => {
             urlweb,
             active,
             stop_sending,
-            command,
-            target_package,
             expires_at
         } = req.body;
 
@@ -176,8 +161,6 @@ app.post('/api/update', async (req, res) => {
         if (urlweb !== undefined) doc.urlweb = String(urlweb).trim();
         if (active !== undefined) doc.active = Boolean(active);
         if (stop_sending !== undefined) doc.stop_sending = Boolean(stop_sending);
-        if (command !== undefined) doc.command = String(command);
-        if (target_package !== undefined) doc.target_package = String(target_package).trim();
         if (expires_at !== undefined && expires_at !== "") {
             const parsedDate = new Date(expires_at);
             if (!isNaN(parsedDate.getTime())) {
