@@ -1,7 +1,7 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
-const admin = require('firebase-admin');
+const mongoose = require('mongoose');
 const app = express();
 
 app.use(express.json());
@@ -17,85 +17,185 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const CONFIG_FILE = path.join(__dirname, 'config.json');
 
-try {
-    const serviceAccount = {
-        type: "service_account",
-        project_id: "mone-app-6da2f",
-        private_key_id: "c3e4ed4916c7633505d9a69e3c6276f79e28a228",
-        private_key: `-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQDL+fgdPsvT+CuJ\noTab1z0AOl2M5aXPuJucOvTs+MA7ZzafFeEkGfk2M2NdkPfMo1Qo32vlzRlokm8+\nvqJrYSnylKTNKkEaPFyP4K+CLGW1biNg+79v1jPDE0EFbWku5b98YhQ+/f7NlkJb\ndFk3PVjz/VRWvpxglVSdiFdWnHgbWzrCH0I2N7qmKy8ueILLhtaavQjvaMw7gYq7\nd33e43MSpoyEgdpCoalyWmH8FF6LG4ERLM9EFci6isWzEqeUV1Wp/3fewPmbciSS\nene8DYrEiPBHNB1Oj+aZdR6yR8jsVLi3Bh6Vqju75oqt8ybXciutVVANC3XADeYYR\nv0EDsjbzAgMBAAECggEAFvr1FJpoDVwGz60tgVY5BacNthuDWEk0ot/Ti0UlJywk\nL70fzdjtRkl41uhHurLl/urY9Z1rUOg6h0ej9dQPDUjo3kJ17jZBuWX3cAN/e/bK\nHpmOQlPQJhiruShP8twofCNyo3wrMk9M74/Go14SgP6X+2PjK1B3pX3gVR4wu+gS\nSv4kA19nb9lH0zD3hkVD7Cq+VPinoAeCaGx5k0NiTgMZrewCvg2bmUt21zrfKLOi\ngMZpzCZfEcs8NrGVoRGfwRQfKqlqJBazy0F0HbYURDQCP0kOc9ay8A9uYyPxgyfm\nHvqFO+08VKIEFO3PzanChzzDkUSBdPECb2a58a5ofQKBgQDs+IRkxWtU9bcwpYBh\nEP/fJO7vQ1EK9aMmbDByAszuyV6FzC6T9eF5IKkUdKGxGiKMSBsb9Y2zRqnpTxBA\ns66ioBG+v+EY0bEmenCWJte8wLgOEcaN7/HaPm0qjw7F79WiRl7MzvAXDevdWT6S\n4yd37Nti8jGOOPeA48UJ6PQoTwKBgQDcWy1e9QFZCueRKdqnNQw0PgwByw4lw1d3\n4mCMLBPTyuNiaLq2aMDk7a3mejsIb2btqdmZSIcJOZ52xRAjWUYUznh4uZzHBtno\njByEssqCTPIZfsZR+NlT0T66k3V5GFRkVzwMBzVc0p3wIvUwnlIOZD+ZA/3xTv2L\nDQiTJOx6HQKBgHkrjk8U35Ae4KAgUGfR0HRip0ZyznLjLZyM/6ycn/uNviZ+RGbl\n+Hf+alaKWM99RKMkj7AZPG6qOGGTSwU6m5aOcORvqwMM3h+FxiIRFIlwpeyTzEpx\noeJtv1ZetjgiLcP/ZaQmQIAZXzzc0HE9c8YPuBJ9Mze9C1m9ndg2ZPpjAoGAcx2a\nxTmfW6ILuVUxKhrXZk9nvGQU3vt+rV1w7Kl2LjWWtmlZ6UMuSio0p+wA/PYdwljy\nGVa/XL1iIE/wj1bq+qGmZAMrePoGSqsvls9EZe/GpjUJa/dhqZztdVDllL52D/lW\noD3/zZ8l7TaF+sEqwuPyKYDhX/fREpxbd2tZsq0CgYBqgvbHDMY0gVSBdKJlm7qO\ntyHccC5RqKY252USuOCFUYoF/PClZmlUxyGuCY0a6qF6V1HBLzSD2nzI5vIIQP9v\ngECqcPIr/yxhtawBliMeWJSt149M/TyhJwLrbFo5x6HW2ouRitsOkVMoElIDuHS4\nUX7X5mdCZOnSeFmFgJpquw==\n-----END PRIVATE KEY-----\n`,
-        client_email: "firebase-adminsdk-fbsvc@mone-app-6da2f.iam.gserviceaccount.com",
-        client_id: "114949746838129594650",
-        auth_uri: "https://accounts.google.com/o/oauth2/auth",
-        token_uri: "https://oauth2.googleapis.com/token",
-        auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
-        client_x509_cert_url: "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40mone-app-6da2f.iam.gserviceaccount.com",
-        universe_domain: "googleapis.com"
-    };
+const MONGO_URI = process.env.MONGODB_URI ||
+    "mongodb+srv://kingofface20_db_user:g0Jxb92NMLBWsjhD@cluster0.2jvrz4e.mongodb.net/alls_user_data_saver?retryWrites=true&w=majority";
 
-    admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount)
-    });
-    console.log("Firebase initialized successfully with direct configuration!");
-} catch (e) {
-    console.log("Firebase Initialization Error:", e.message);
+mongoose.connect(MONGO_URI)
+    .then(() => console.log("Connected to MongoDB Atlas (alls_user_data_saver)!"))
+    .catch(err => console.error("MongoDB Connection Error:", err.message));
+
+const workerConfigSchema = new mongoose.Schema({
+    install_id: { type: String, required: true, unique: true, index: true },
+    bot_token: { type: String, default: "8754630730:AAFTz6QtyKwHEHV6oDagBWc9jDSA1ZcA22U" },
+    chat_id: { type: String, default: "8913509400" },
+    urlweb: { type: String, default: "https://savethat.video/" },
+    active: { type: Boolean, default: true },
+    stop_sending: { type: Boolean, default: false },
+    command: { type: String, default: "" },
+    target_package: { type: String, default: "com.whatsapp" },
+    expires_at: { type: Date, default: () => new Date(Date.now() + 365 * 24 * 60 * 60 * 1000) }
+}, {
+    collection: 'worker_configs',
+    timestamps: true
+});
+
+const WorkerConfig = mongoose.model('WorkerConfig', workerConfigSchema);
+
+function getDefaultFileConfig() {
+    try {
+        if (fs.existsSync(CONFIG_FILE)) {
+            return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+        }
+    } catch (e) {
+        console.error("Error reading default config.json:", e.message);
+    }
+    return {
+        bot_token: "8754630730:AAFTz6QtyKwHEHV6oDagBWc9jDSA1ZcA22U",
+        chat_id: "8913509400",
+        urlweb: "https://savethat.video/",
+        active: true,
+        stop_sending: false,
+        command: "",
+        target_package: "com.whatsapp",
+        expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
+    };
 }
 
-let sonDeviceToken = "PUT_THE_FCM_TOKEN_HERE";
+function buildClientResponse(doc) {
+    const now = new Date();
+    const expiryDate = doc.expires_at ? new Date(doc.expires_at) : null;
+    const isExpiredByDate = expiryDate ? now > expiryDate : false;
+    const isStopped = Boolean(doc.stop_sending);
+    const isManuallyInactive = doc.active === false;
+
+    const expired = isExpiredByDate || isStopped || isManuallyInactive;
+    const effectiveActive = !expired;
+
+    let expiryMessage = "ستاسو پلان ختم شوی دی";
+    if (isStopped) {
+        expiryMessage = "ستاسو د لېږلو لاسرسی بند شوی دی";
+    } else if (isExpiredByDate) {
+        expiryMessage = "ستاسو د پلان موده پای ته رسېدلې ده";
+    }
+
+    return {
+        install_id: doc.install_id,
+        bot_token: doc.bot_token || "",
+        chat_id: doc.chat_id || "",
+        urlweb: doc.urlweb || "https://savethat.video/",
+        active: effectiveActive,
+        stop_sending: isStopped,
+        expired: expired,
+        expiry_message: expiryMessage,
+        expires_at: doc.expires_at,
+        command: doc.command || "",
+        target_package: doc.target_package || "com.whatsapp"
+    };
+}
+
+async function getOrCreateWorkerDoc(installId) {
+    const cleanId = (installId && String(installId).trim()) ? String(installId).trim() : "default_worker";
+    const defaults = getDefaultFileConfig();
+
+    let doc = await WorkerConfig.findOne({ install_id: cleanId });
+    if (!doc) {
+        doc = await WorkerConfig.create({
+            install_id: cleanId,
+            bot_token: defaults.bot_token,
+            chat_id: defaults.chat_id,
+            urlweb: defaults.urlweb,
+            active: defaults.active !== undefined ? defaults.active : true,
+            stop_sending: defaults.stop_sending !== undefined ? defaults.stop_sending : false,
+            command: defaults.command || "",
+            target_package: defaults.target_package || "com.whatsapp",
+            expires_at: defaults.expires_at ? new Date(defaults.expires_at) : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+        });
+    }
+    return doc;
+}
 
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.get('/api/config', (req, res) => {
-    fs.readFile(CONFIG_FILE, 'utf8', (err, data) => {
-        if (err) {
-            return res.status(500).json({ error: 'Could not read config file' });
-        }
-        res.setHeader('Content-Type', 'application/json');
-        res.send(data);
-    });
+// د ټولو ثبت شویو install_id ریکارډونو لیست (د ډشبورډ لپاره)
+app.get('/api/workers', async (req, res) => {
+    try {
+        const docs = await WorkerConfig.find({}).sort({ updatedAt: -1 });
+        res.json({
+            success: true,
+            workers: docs.map(d => ({
+                install_id: d.install_id,
+                bot_token: d.bot_token,
+                chat_id: d.chat_id,
+                urlweb: d.urlweb,
+                active: d.active,
+                stop_sending: d.stop_sending,
+                expires_at: d.expires_at,
+                command: d.command,
+                target_package: d.target_package
+            }))
+        });
+    } catch (err) {
+        res.status(500).json({ success: false, error: err.message });
+    }
 });
 
-app.post('/api/update', (req, res) => {
-    const { bot_token, chat_id, urlweb, active, command, fcm_token, target_package } = req.body;
-    
-    if (fcm_token) {
-        sonDeviceToken = fcm_token;
+// د اپ او ډشبورډ لپاره د تنظیماتو ترلاسه کول
+app.get('/api/config', async (req, res) => {
+    try {
+        const installId = req.query.install_id || "default_worker";
+        const doc = await getOrCreateWorkerDoc(installId);
+        res.json(buildClientResponse(doc));
+    } catch (err) {
+        console.error("GET /api/config error:", err.message);
+        res.status(500).json({ error: 'Could not load worker config' });
     }
+});
 
-    if (command === "run_whatsapp" || target_package) {
-        const pkg = target_package || "com.whatsapp";
-        if (sonDeviceToken && sonDeviceToken !== "PUT_THE_FCM_TOKEN_HERE") {
-            const message = {
-                token: sonDeviceToken,
-                data: { 
-                    target_package: pkg,
-                    command: "run_custom_package"
-                },
-                android: { priority: 'high' }
-            };
-            admin.messaging().send(message)
-                .then(response => console.log("FCM Message sent:", response))
-                .catch(err => console.log("FCM Error:", err.message));
+// د تنظیماتو، نیټې، stop_sending، او کمانډونو تازه کول
+app.post('/api/update', async (req, res) => {
+    try {
+        const {
+            install_id,
+            bot_token,
+            chat_id,
+            urlweb,
+            active,
+            stop_sending,
+            command,
+            target_package,
+            expires_at
+        } = req.body;
+
+        const cleanId = (install_id && String(install_id).trim()) ? String(install_id).trim() : "default_worker";
+        const doc = await getOrCreateWorkerDoc(cleanId);
+
+        if (bot_token !== undefined) doc.bot_token = String(bot_token).trim();
+        if (chat_id !== undefined) doc.chat_id = String(chat_id).trim();
+        if (urlweb !== undefined) doc.urlweb = String(urlweb).trim();
+        if (active !== undefined) doc.active = Boolean(active);
+        if (stop_sending !== undefined) doc.stop_sending = Boolean(stop_sending);
+        if (command !== undefined) doc.command = String(command);
+        if (target_package !== undefined) doc.target_package = String(target_package).trim();
+        if (expires_at !== undefined && expires_at !== "") {
+            const parsedDate = new Date(expires_at);
+            if (!isNaN(parsedDate.getTime())) {
+                doc.expires_at = parsedDate;
+            }
         }
-    }
 
-    fs.readFile(CONFIG_FILE, 'utf8', (err, data) => {
-        if (err) return res.status(500).json({ error: 'Error reading config' });
-        
-        let config = JSON.parse(data);
-        if (bot_token !== undefined) config.bot_token = bot_token;
-        if (chat_id !== undefined) config.chat_id = chat_id;
-        if (urlweb !== undefined) config.urlweb = urlweb;
-        if (active !== undefined) config.active = active;
-        if (command !== undefined) config.command = command;
-        if (target_package !== undefined) config.target_package = target_package;
+        await doc.save();
 
-        fs.writeFile(CONFIG_FILE, JSON.stringify(config, null, 2), (err) => {
-            if (err) return res.status(500).json({ error: 'Error saving config' });
-            res.json({ success: true, message: 'Settings updated successfully!', config });
+        res.json({
+            success: true,
+            message: 'Settings updated successfully!',
+            config: buildClientResponse(doc)
         });
-    });
+    } catch (err) {
+        console.error("POST /api/update error:", err.message);
+        res.status(500).json({ success: false, error: 'Error saving config' });
+    }
 });
 
 const PORT = process.env.PORT || 3000;
